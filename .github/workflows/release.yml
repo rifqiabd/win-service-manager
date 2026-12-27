@@ -37,8 +37,9 @@ jobs:
 
   scoop:
     needs: release
-    # Pre-releases (v1.2.0-rc1) are not offered to Scoop users.
-    if: ${{ !contains(github.ref_name, '-') }}
+    # Only this fork publishes to rifqiabd/scoop-bucket, and pre-releases
+    # (v1.2.0-rc1) are not offered to Scoop users.
+    if: ${{ github.repository == 'rifqiabd/win-service-manager' && !contains(github.ref_name, '-') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -55,7 +56,7 @@ jobs:
       - name: Check out Scoop bucket
         uses: actions/checkout@v4
         with:
-          repository: ${{ github.repository_owner }}/scoop-bucket
+          repository: rifqiabd/scoop-bucket
           token: ${{ secrets.SCOOP_BUCKET_TOKEN }}
 
       - name: Update manifest

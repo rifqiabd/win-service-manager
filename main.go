@@ -28,6 +28,7 @@ var (
 	showVersion = flag.Bool("version", false, "Show version information")
 	showHelp    = flag.Bool("help", false, "Show help information")
 	noElevate   = flag.Bool("no-elevate", false, "Do not request administrator privileges via UAC")
+	attachPID   = flag.Uint(elevate.AttachFlag, 0, "Internal: process whose console the elevated copy attaches to")
 )
 
 func main() {
@@ -45,13 +46,24 @@ func main() {
 		os.Exit(0)
 	}
 
+	// Elevated copy started by RelaunchElevated: run the TUI in the terminal
+	// the user launched us from. The attach flag is always the first argument.
+	if *attachPID != 0 {
+		code, err := elevate.RunAttached(uint32(*attachPID), os.Args[2:])
+		if err != nil {
+			os.Exit(1)
+		}
+		os.Exit(code)
+	}
+
 	// Request administrator privileges through UAC before starting the TUI.
 	// Version/help output is intentionally handled above so scripts do not
 	// trigger a UAC prompt.
 	elevated := elevate.IsElevated()
 	if !elevated && !*noElevate {
 		fmt.Fprintln(os.Stderr, "Requesting administrator privileges (UAC)...")
-		if err := elevate.RelaunchElevated(); err != nil {
+		code, err := elevate.RelaunchElevated()
+		if err != nil {
 			if errors.Is(err, elevate.ErrCancelled) {
 				fmt.Fprintln(os.Stderr, "Administrator privileges are required to manage services.")
 				fmt.Fprintln(os.Stderr, "Use -no-elevate to browse services without elevation.")
@@ -60,8 +72,7 @@ func main() {
 			}
 			os.Exit(1)
 		}
-		// The elevated instance is now running in its own console.
-		return
+		os.Exit(code)
 	}
 
 	// Load configuration
@@ -249,7 +260,8 @@ OPTIONS:
 
 ELEVATION:
     By default the app requests administrator privileges through the
-    Windows UAC prompt on startup. Version/help output never triggers UAC.
+    Windows UAC prompt on startup, then keeps running in the same
+    terminal window. Version/help output never triggers UAC.
 
 KEYBOARD SHORTCUTS:
     Navigation:

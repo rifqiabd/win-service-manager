@@ -82,14 +82,14 @@ type LoggerConfig struct {
 // LoggerSetup sets up the application logger
 func SetupLogger(cfg *config.Config) (*slog.Logger, error) {
 	logLevel := ParseLogLevel(cfg.Logging.Level)
-	
+
 	var writers []io.Writer
-	
+
 	// Add console output if enabled
 	if cfg.Logging.EnableConsole {
 		writers = append(writers, os.Stdout)
 	}
-	
+
 	// Add file output if specified
 	if cfg.Logging.File != "" {
 		fileWriter, err := setupFileLogger(cfg.Logging.File, int64(cfg.Logging.MaxSize)*1024*1024)
@@ -98,12 +98,12 @@ func SetupLogger(cfg *config.Config) (*slog.Logger, error) {
 		}
 		writers = append(writers, fileWriter)
 	}
-	
+
 	// If no writers are configured, default to stdout
 	if len(writers) == 0 {
 		writers = append(writers, os.Stdout)
 	}
-	
+
 	// Create multi-writer
 	var writer io.Writer
 	if len(writers) == 1 {
@@ -111,7 +111,7 @@ func SetupLogger(cfg *config.Config) (*slog.Logger, error) {
 	} else {
 		writer = io.MultiWriter(writers...)
 	}
-	
+
 	// Create structured logger options
 	opts := &slog.HandlerOptions{
 		Level: logLevel.ToSlogLevel(),
@@ -126,7 +126,7 @@ func SetupLogger(cfg *config.Config) (*slog.Logger, error) {
 			return a
 		},
 	}
-	
+
 	// Create handler based on output type
 	var handler slog.Handler
 	if cfg.Logging.EnableConsole && cfg.Logging.File == "" {
@@ -136,12 +136,12 @@ func SetupLogger(cfg *config.Config) (*slog.Logger, error) {
 		// File output or mixed - use JSON handler for structured logs
 		handler = slog.NewJSONHandler(writer, opts)
 	}
-	
+
 	logger := slog.New(handler)
-	
+
 	// Set as default logger
 	slog.SetDefault(logger)
-	
+
 	return logger, nil
 }
 
@@ -152,18 +152,18 @@ func setupFileLogger(logFile string, maxSize int64) (io.Writer, error) {
 	if err := os.MkdirAll(logDir, 0755); err != nil {
 		return nil, fmt.Errorf("failed to create log directory: %w", err)
 	}
-	
+
 	// Check if we need to rotate the log file
 	if err := rotateLogIfNeeded(logFile, maxSize); err != nil {
 		return nil, fmt.Errorf("failed to rotate log file: %w", err)
 	}
-	
+
 	// Open log file for appending
 	file, err := os.OpenFile(logFile, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open log file: %w", err)
 	}
-	
+
 	return file, nil
 }
 
@@ -176,19 +176,19 @@ func rotateLogIfNeeded(logFile string, maxSize int64) error {
 		}
 		return err
 	}
-	
+
 	if info.Size() < maxSize {
 		return nil // File is under the size limit
 	}
-	
+
 	// Rotate the file
 	timestamp := time.Now().Format("20060102-150405")
 	rotatedFile := fmt.Sprintf("%s.%s", logFile, timestamp)
-	
+
 	if err := os.Rename(logFile, rotatedFile); err != nil {
 		return fmt.Errorf("failed to rotate log file: %w", err)
 	}
-	
+
 	return nil
 }
 
@@ -239,7 +239,7 @@ func LogError(logger *slog.Logger, message string, err error, attrs ...slog.Attr
 		args = append(args, attr.Key, attr.Value)
 	}
 	args = append(args, "error", err)
-	
+
 	logger.Error(message, args...)
 }
 
@@ -247,11 +247,11 @@ func LogError(logger *slog.Logger, message string, err error, attrs ...slog.Attr
 func LogPerformance(logger *slog.Logger, operation string, duration time.Duration, attrs ...slog.Attr) {
 	args := make([]any, 0, len(attrs)*2+4)
 	args = append(args, "operation", operation, "duration_ms", duration.Milliseconds())
-	
+
 	for _, attr := range attrs {
 		args = append(args, attr.Key, attr.Value)
 	}
-	
+
 	logger.Debug("performance metric", args...)
 }
 
@@ -274,7 +274,7 @@ func (cl *ContextLogger) With(attrs ...slog.Attr) *ContextLogger {
 	newAttrs := make([]slog.Attr, len(cl.attrs)+len(attrs))
 	copy(newAttrs, cl.attrs)
 	copy(newAttrs[len(cl.attrs):], attrs)
-	
+
 	return &ContextLogger{
 		logger: cl.logger,
 		attrs:  newAttrs,

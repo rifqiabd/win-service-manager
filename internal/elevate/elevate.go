@@ -103,12 +103,14 @@ func RelaunchElevated() (int, error) {
 		cwd = filepath.Dir(exe)
 	}
 
-	args := os.Args[1:]
+	// If the new copy is somehow still not elevated, -no-elevate stops it from
+	// asking again and spawning copies forever.
+	args := append([]string{"-no-elevate"}, os.Args[1:]...)
 	inline := isConsole(os.Stdin) && isConsole(os.Stdout)
 	show := int32(windows.SW_SHOWNORMAL)
 	if inline {
 		show = windows.SW_HIDE
-		args = append([]string{fmt.Sprintf("-%s=%d", AttachFlag, os.Getpid())}, args...)
+		args = append([]string{fmt.Sprintf("-%s=%d", AttachFlag, os.Getpid())}, os.Args[1:]...)
 	}
 
 	process, err := shellExecuteRunas(exe, joinArgs(args), cwd, show)

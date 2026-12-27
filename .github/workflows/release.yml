@@ -34,3 +34,59 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  scoop:
+    needs: release
+    # Only this fork publishes to rifqiabd/scoop-bucket, and pre-releases
+    # (v1.2.0-rc1) are not offered to Scoop users.
+    if: ${{ github.repository == 'rifqiabd/win-service-manager' && !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check bucket token
+        env:
+          BUCKET_TOKEN: ${{ secrets.SCOOP_BUCKET_TOKEN }}
+        run: |
+          if [ -z "$BUCKET_TOKEN" ]; then
+            echo "::error::Add the SCOOP_BUCKET_TOKEN secret (see README, Creating a Release), then re-run this job."
+            exit 1
+          fi
+
+      - name: Check out Scoop bucket
+        uses: actions/checkout@v4
+        with:
+          repository: rifqiabd/scoop-bucket
+          token: ${{ secrets.SCOOP_BUCKET_TOKEN }}
+
+      - name: Update manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          manifest=bucket/win-service-manager.json
+          version="${TAG#v}"
+          archive="win-service-manager_${version}_windows_amd64.zip"
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${archive}"
+
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern checksums.txt --dir "$RUNNER_TEMP" --clobber
+          hash=$(awk -v file="$archive" '$2 == file { print $1 }' "$RUNNER_TEMP/checksums.txt")
+          if [ -z "$hash" ]; then
+            echo "::error::No checksum for $archive in checksums.txt"
+            exit 1
+          fi
+
+          jq --indent 4 --arg version "$version" --arg url "$url" --arg hash "$hash" \
+            '.version = $version | .architecture."64bit".url = $url | .architecture."64bit".hash = $hash' \
+            "$manifest" > "$RUNNER_TEMP/manifest.json"
+          cp "$RUNNER_TEMP/manifest.json" "$manifest"
+
+          if git diff --quiet; then
+            echo "Manifest is already at $version"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Update win-service-manager to $TAG"
+          git push

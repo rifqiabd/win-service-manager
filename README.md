@@ -70,12 +70,14 @@ The application is portable and does not install a Windows service. On startup i
 
 ### Creating a Release
 
-Create and push a semantic version tag from the fork repository. GitHub Actions builds a Windows amd64 ZIP archive and publishes it as a GitHub Release.
+Create and push a semantic version tag from the fork repository. GitHub Actions builds a Windows amd64 ZIP archive, publishes it as a GitHub Release, and updates the manifest in [scoop-bucket](https://github.com/rifqiabd/scoop-bucket). Pre-release tags such as `v1.2.0-rc1` do not update Scoop.
 
 ```bash
-git tag v1.1.0
-git push origin v1.1.0
+git tag v1.2.0
+git push origin v1.2.0
 ```
+
+The Scoop update needs a one-time setup: create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) that can access only `scoop-bucket`, with **Contents: Read and write**, and save it in this repository as an Actions secret named `SCOOP_BUCKET_TOKEN`.
 
 ### Usage
 ```bash

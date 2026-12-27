@@ -179,7 +179,7 @@ win-service-manager/
 
 **UAC prompt does not appear**
 - Check that UAC is enabled in Windows settings
-- Run `wsm` from a normal terminal (not an already-elevated one)
+- Run `win-service-manager.exe` from a normal terminal (not an already-elevated one)
 
 **Services Not Loading**  
 - Ensure Windows Service Control Manager is accessible

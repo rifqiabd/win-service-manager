@@ -23,7 +23,7 @@ Windows Service Manager is a powerful TUI (Terminal User Interface) replacement 
 
 ### 🎨 Modern Terminal Interface
 - **Lazydocker-style TUI** with filter sidebar, service table, and live details pane
-- **Automatic UAC elevation** on startup (like `sudo`), with `-no-elevate` opt-out
+- **Automatic UAC elevation** on startup, staying in the same terminal (like `sudo`), with `-no-elevate` opt-out
 - **Vim-style navigation** for efficient keyboard control
 - **Responsive design** that adapts to terminal size
 - **Color-coded status indicators** for quick visual feedback
@@ -163,6 +163,7 @@ win-service-manager/
 ## 🔒 Security
 
 - Requests administrator privileges through the Windows UAC prompt on startup
+- The elevated TUI shares the terminal it was launched from, so other programs running as you can send input to that terminal (the same trade-off as inline `sudo`)
 - `-no-elevate` allows read-only browsing without elevation
 - Operations execute immediately for efficiency
 - Safe service operation timeouts
